@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       success: true,
       user: {
         id: profile.id,
-        email: profile.email,
+        email: profile.email || user.email || '',
         fullName: profile.full_name,
         phone: profile.phone || '',
         role: profile.role || 'OPERATOR',
