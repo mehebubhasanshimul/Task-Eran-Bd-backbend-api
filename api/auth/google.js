@@ -148,19 +148,26 @@ export default async function handler(req, res) {
       }
       session = otpData.session;
       userId = otpData.user.id;
-      // Make sure a profile row exists for this user.
-      await supabaseAdmin.from('profiles').upsert({
-        id: userId,
-        email: cleanEmail,
-        full_name: cleanName,
-        phone: null,
-        balance_bdt: 0,
-        points: 0,
-        completed_tasks: 0,
-        pending_tasks: 0,
-        total_withdrawn_bdt: 0,
-        role: 'OPERATOR',
-      });
+      // Make sure a profile row exists for this user. NEVER upsert zeros
+      // over an existing profile — that would wipe their balance/points.
+      // Only insert when no profile row was found for this email.
+      if (!existingProfile) {
+        await supabaseAdmin.from('profiles').upsert(
+          {
+            id: userId,
+            email: cleanEmail,
+            full_name: cleanName,
+            phone: null,
+            balance_bdt: 0,
+            points: 0,
+            completed_tasks: 0,
+            pending_tasks: 0,
+            total_withdrawn_bdt: 0,
+            role: 'OPERATOR',
+          },
+          { onConflict: 'id', ignoreDuplicates: true },
+        );
+      }
     }
 
     const { data: profile } = await supabaseAdmin
